@@ -116,6 +116,49 @@ body {
   opacity: 1;
 }
 
+/* Share button (third floating button) */
+#share-button {
+  top: 140px;
+}
+
+#share-button svg {
+  width: 30px;
+  height: 30px;
+}
+
+.tooltip.share {
+  top: 145px;
+}
+
+/* Toast notification (link copied) */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translate(-50%, 20px);
+  background-color: var(--btn-bg);
+  color: var(--primary-color);
+  border: 1px solid var(--btn-copied);
+  box-shadow: 0 0 6px 2px var(--btn-copied-shadow);
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 16px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s, transform 0.3s;
+  z-index: 2000;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.toast.error {
+  border-color: var(--github-orange);
+  box-shadow: 0 0 6px 2px rgba(247, 129, 102, 0.3);
+}
+
 /* Style for textarea */
 #markdown-input {
   width: 50%;

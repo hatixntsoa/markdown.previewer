@@ -6,6 +6,13 @@ const toggleButton = document.getElementById('toggle-button');
 const container = document.querySelector('.container');
 const toggleTooltip = toggleButton.nextElementSibling;
 
+const shareButton = document.getElementById('share-button');
+const shareTooltip = shareButton.nextElementSibling;
+
+// Above this length the link switches from ?content= to #content=
+// (the hash is never sent to the server, so it has no length limit)
+const MAX_QUERY_LINK_LENGTH = 8000;
+
 // Default README content
 const defaultReadmeContent = `# Markdown Previewer
 
@@ -127,7 +134,8 @@ If you'd like to contribute to this project, feel free to fork the repository an
 
 // Initialize the application
 function init() {
-  loadReadmeOnStartup();
+  // loadReadmeOnStartup();
+  if (!loadSharedContent()) loadReadmeOnStartup();
   updateToggleButtonTooltip();
   updateToggleButtonImage();
 }
@@ -145,7 +153,8 @@ function checkScrollbar() {
 // Function to update the markdown preview
 function updatePreview(markdownText = markdownInput.value) {
   const htmlContent = marked.parse(markdownText);
-  markdownPreview.innerHTML = htmlContent;
+  // markdownPreview.innerHTML = htmlContent;
+  markdownPreview.innerHTML = DOMPurify.sanitize(htmlContent);
 
   highlightCodeBlocks();
   renderMathExpressions();
@@ -280,6 +289,82 @@ markdownInput.addEventListener('input', () => {
   fileInput.value = '';
   checkScrollbar();
   updatePreview();
+});
+
+// ---------- Share link helpers ----------
+
+// Markdown text -> URL-safe Base64 (UTF-8 safe)
+function encodeContent(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+// URL-safe Base64 -> Markdown text
+function decodeContent(encoded) {
+  let b64 = encoded.replace(/ /g, '+').replace(/-/g, '+').replace(/_/g, '/');
+  while (b64.length % 4) b64 += '=';
+  const binary = atob(b64);
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+// Read the shared content from ?content=... (or #content=...)
+function getSharedParam() {
+  const fromQuery = new URLSearchParams(window.location.search).get('content');
+  if (fromQuery) return fromQuery;
+  return new URLSearchParams(window.location.hash.slice(1)).get('content');
+}
+
+// Load shared content if present. Returns true when something was loaded
+function loadSharedContent() {
+  const shared = getSharedParam();
+  if (!shared) return false;
+
+  try {
+    markdownInput.value = decodeContent(shared);
+  } catch (error) {
+    console.error('Invalid shared content:', error);
+    return false;
+  }
+
+  container.classList.add('full-width'); // preview only, like CyberChef output
+  updatePreview();
+  return true;
+}
+
+// Build the share URL for the current editor content
+function buildShareUrl() {
+  const base = window.location.origin + window.location.pathname;
+  const encoded = encodeContent(markdownInput.value);
+  const queryUrl = `${base}?content=${encoded}`;
+  return queryUrl.length > MAX_QUERY_LINK_LENGTH
+    ? `${base}#content=${encoded}`
+    : queryUrl;
+}
+
+// Temporarily change the share tooltip text
+function flashShareTooltip(message) {
+  shareTooltip.textContent = message;
+  setTimeout(() => { shareTooltip.textContent = 'Share Link'; }, 1500);
+}
+
+shareButton.addEventListener('click', () => {
+  shareButton.blur();
+
+  if (!markdownInput.value.trim()) {
+    flashShareTooltip('Nothing to share');
+    return;
+  }
+
+  const url = buildShareUrl();
+  navigator.clipboard.writeText(url)
+    .then(() => flashShareTooltip('Link copied!'))
+    .catch(() => window.prompt('Copy this link:', url));
 });
 
 // Initialize the application
