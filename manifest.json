@@ -1,8 +1,17 @@
 {
   "name": "Markdown Previewer",
   "short_name": "MarkNote",
-  "start_url": "/markdown.previewer",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#000000",
-  "theme_color": "#000000"
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "imgs/marknote.png",
+      "sizes": "785x785",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
