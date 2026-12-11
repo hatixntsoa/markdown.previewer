@@ -8,6 +8,9 @@ const toggleTooltip = toggleButton.nextElementSibling;
 
 const shareButton = document.getElementById('share-button');
 
+// Incremented on every preview update, so outdated async renders can be dropped
+let previewVersion = 0;
+
 // Above this length the link switches from ?content= to #content=
 // (the hash is never sent to the server, so it has no length limit)
 const MAX_QUERY_LINK_LENGTH = 8000;
@@ -34,10 +37,13 @@ function checkScrollbar() {
 function updatePreview(markdownText = markdownInput.value) {
   const htmlContent = marked.parse(markdownText);
   markdownPreview.innerHTML = DOMPurify.sanitize(htmlContent);
+  const version = ++previewVersion;
 
+  GHMermaid.prepare(markdownPreview);
   highlightCodeBlocks();
   renderMathExpressions();
   addCopyButtons();
+  GHMermaid.render(markdownPreview, () => version !== previewVersion);
 }
 
 // Function to highlight code blocks

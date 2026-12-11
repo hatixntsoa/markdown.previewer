@@ -204,6 +204,12 @@ body {
   font-size: 18px;
 }
 
+/* Mermaid diagrams */
+.mermaid-diagram {
+  display: block;
+  margin-bottom: 16px;
+}
+
 /* Style for code blocks and copy button */
 .code-block {
   position: relative;

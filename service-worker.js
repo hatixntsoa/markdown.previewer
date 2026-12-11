@@ -1,4 +1,4 @@
-const CACHE_NAME = 'markdown-previewer-v0.3';
+const CACHE_NAME = 'markdown-previewer-v0.5';
 
 // Relative paths: they resolve against this file's location (the project root),
 // so they work on localhost, on a custom domain and on a GitHub Pages sub-path.
@@ -17,6 +17,8 @@ const urlsToCache = [
   './js/mdpreview/marked.min.js',
   './js/mdpreview/highlight.min.js',
   './js/mdpreview/purify.min.js',
+  './js/mermaid/mermaid.min.js',
+  './js/mermaid/mermaid-github.js',
   './js/mdpreview/preview.js',
   './js/pwa/pwa.js',
   './imgs/marknote.png',
