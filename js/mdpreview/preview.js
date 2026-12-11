@@ -6,6 +6,18 @@ const toggleButton = document.getElementById('toggle-button');
 const container = document.querySelector('.container');
 const toggleTooltip = toggleButton.nextElementSibling;
 
+const previewPane = document.querySelector('.preview'); // the element that actually scrolls
+
+// Scroll position as a 0..1 ratio, so it maps between editor and preview
+function getScrollRatio(el) {
+  const max = el.scrollHeight - el.clientHeight;
+  return max > 0 ? el.scrollTop / max : 0;
+}
+
+function setScrollRatio(el, ratio) {
+  el.scrollTop = ratio * (el.scrollHeight - el.clientHeight);
+}
+
 const shareButton = document.getElementById('share-button');
 
 // Incremented on every preview update, so outdated async renders can be dropped
@@ -114,9 +126,12 @@ function showCopiedState(copyButton) {
 }
 
 // Function to update the toggle button image based on state
+const CODE_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`;
+
 function updateToggleButtonImage() {
-  const imgSrc = container.classList.contains('full-width') ? 'show.png' : 'hide.png';
-  toggleButton.innerHTML = `<img src="imgs/${imgSrc}" alt="${imgSrc === 'show.png' ? 'Show' : 'Hide'}">`;
+  toggleButton.innerHTML = container.classList.contains('full-width')
+    ? `<img src="imgs/show.png" alt="Show">`
+    : CODE_ICON;
 }
 
 // Update tooltip for the toggle button
@@ -157,6 +172,8 @@ fileInput.addEventListener('change', () => {
       updateToggleButtonImage();
       updateToggleButtonTooltip();
       updatePreview();
+      markdownInput.scrollTop = 0;
+      previewPane.scrollTop = 0;
       scheduleUrlUpdate();
     };
     reader.readAsText(file);
@@ -189,12 +206,20 @@ async function updateAddressBar() {
 
 // Toggle full preview mode
 toggleButton.addEventListener('click', () => {
+  const previewShown = container.classList.contains('full-width');
+  const from = previewShown ? previewPane : markdownInput;
+  const to = previewShown ? markdownInput : previewPane;
+  const ratio = getScrollRatio(from);
+
   container.classList.toggle('full-width');
   updateToggleButtonImage();
   updateToggleButtonTooltip();
   toggleButton.blur();
-  if (container.classList.contains('full-width')) updatePreview();
-  else scheduleUrlUpdate();
+
+  if (!previewShown) updatePreview(); // going to preview: refresh it first
+  else scheduleUrlUpdate();           // going back to edit
+
+  setScrollRatio(to, ratio);
 });
 
 // Update preview on markdown input change
