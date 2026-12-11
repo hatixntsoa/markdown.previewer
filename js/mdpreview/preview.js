@@ -85,7 +85,11 @@ function addCopyButtons() {
     const container = createCodeBlockContainer(codeBlock);
     const copyButton = createCopyButton(codeBlock);
 
-    container.appendChild(copyButton);
+    // Sticky holder placed before the <pre>, so it can follow the scroll
+    const sticky = document.createElement('div');
+    sticky.className = 'copy-sticky';
+    sticky.appendChild(copyButton);
+    container.insertBefore(sticky, container.firstChild);
   });
 }
 

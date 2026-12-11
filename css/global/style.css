@@ -265,9 +265,7 @@ body {
 }
 
 .copy-btn {
-  position: absolute;
-  top: 5px;
-  right: 5px;
+  pointer-events: auto;
   background-color: var(--btn-bg);
   border: 1px solid transparent;
   padding: 10px;
@@ -281,6 +279,31 @@ body {
   transition: opacity 0.3s;
 }
 
+/* Holder that sticks just below the header while the code block is on screen */
+.copy-sticky {
+  position: sticky;
+  top: -10px;
+  z-index: 2;
+  height: 52px;              /* 5px + 42px button + 5px */
+  padding: 5px;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  pointer-events: none;      /* code underneath stays selectable */
+}
+
+/* Pull the code up under the holder so it takes no extra space */
+.markdown-body .code-block > pre {
+  margin-top: -52px;
+}
+
+/* Touch screens have no hover, so keep the button visible */
+@media (hover: none) {
+  .copy-btn {
+    opacity: 1;
+  }
+}
 .code-block:hover .copy-btn {
   opacity: 1;
 }
@@ -293,12 +316,12 @@ body {
 
 .copy-btn:hover {
   background-color: var(--btn-hover-bg);
-  border: 1px solid var(--btn-hover-border);
+  /* border: 1px solid var(--btn-hover-border); */
 }
 
 .copy-btn.copied {
-  border: 1px solid var(--btn-copied);
-  box-shadow: 0 0 2px 2px var(--btn-copied-shadow);
+  /* border: 1px solid var(--btn-copied); */
+  /* box-shadow: 0 0 2px 2px var(--btn-copied-shadow); */
 }
 
 .copy-btn {
@@ -318,4 +341,21 @@ body {
 #markdown-input::-webkit-scrollbar-track,
 .preview::-webkit-scrollbar-track {
   margin-top: var(--header-height);
+}
+
+/* Thin horizontal scrollbar on code blocks */
+.markdown-body pre::-webkit-scrollbar {
+  height: 0;
+}
+
+.markdown-body pre::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Firefox */
+@supports not selector(::-webkit-scrollbar) {
+  .markdown-body pre {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-handle) transparent;
+  }
 }
