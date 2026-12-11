@@ -54,13 +54,43 @@ body {
   border-bottom: 1px solid var(--border-color);
 }
 
-.app-header h1 {
-  font-size: 28px;
+.app-header h2 {
+  flex: 1;            /* takes the space between the logo and the buttons */
+  min-width: 0;       /* lets it shrink so the text can be cut */
+  margin: 0 16px;
+  font-size: 22px;
   font-weight: 700;
   color: var(--primary-color);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: ellipsis; /* fallback, JS shortens the name in the middle first */
+  cursor: text;
+}
+
+/* Rename mode: input for the name + fixed extension */
+.app-header h2.editing {
+  display: flex;
+  align-items: center;
+  overflow: visible;
+}
+
+.title-input {
+  flex: 0 1 auto;          /* was: flex: 1  → no longer stretches */
+  field-sizing: content;   /* NEW: width follows the text, grows/shrinks as you type */
+  min-width: 2ch;          /* was: 0 → keeps a sliver when the name is empty */
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+  background: transparent; /* was: var(--btn-bg) → same as the header */
+  border: none;            /* was: 1px solid var(--btn-hover-border) */
+  border-radius: 0;
+  padding: 0;              /* was: 0 6px, so the text doesn't shift when editing starts */
+  outline: none;
+}
+
+.title-ext {
+  flex-shrink: 0;
+  margin-left: 0;
 }
 
 .app-logo {
@@ -70,6 +100,7 @@ body {
 }
 
 .header-actions {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -168,7 +199,7 @@ body {
 
 @media (max-width: 600px) {
   .app-header { height: 60px; padding: 0 16px; }
-  .app-header h1 { font-size: 20px; }
+  .app-header h2 { font-size: 20px; }
   .app-logo { height: 36px; }
   :root { --header-height: 60px; }
 }
@@ -304,6 +335,7 @@ body {
     opacity: 1;
   }
 }
+
 .code-block:hover .copy-btn {
   opacity: 1;
 }

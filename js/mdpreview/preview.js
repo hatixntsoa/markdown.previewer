@@ -8,6 +8,9 @@ const toggleTooltip = toggleButton.nextElementSibling;
 
 const previewPane = document.querySelector('.preview'); // the element that actually scrolls
 
+const DEFAULT_TITLE = 'untitled.md';
+let fileTitle = DEFAULT_TITLE; // until a file is opened (or a shared link brings a title)
+
 // Scroll position as a 0..1 ratio, so it maps between editor and preview
 function getScrollRatio(el) {
   const max = el.scrollHeight - el.clientHeight;
@@ -29,6 +32,7 @@ const MAX_QUERY_LINK_LENGTH = 8000;
 
 // Initialize the application
 async function init() {
+  setFileTitle(fileTitle);
   const loaded = await loadSharedContent();
   if (!loaded) loadReadmeOnStartup();
   updateToggleButtonTooltip();
@@ -205,6 +209,7 @@ fileInput.addEventListener('change', () => {
   if (file) {
     const reader = new FileReader();
     reader.onload = e => {
+      setFileTitle(file.name);
       markdownInput.value = prepareFileContent(file.name, e.target.result);
       const isMarkdown = MARKDOWN_EXTENSIONS.includes(getFileExtension(file.name));
       markdownPreview.classList.toggle('wrap-code', !isMarkdown);
@@ -218,6 +223,104 @@ fileInput.addEventListener('change', () => {
     };
     reader.readAsText(file);
   }
+});
+
+// ---------- File title in the header ----------
+
+const fileTitleEl = document.getElementById('file-title');
+const MAX_TITLE_LENGTH = 255;
+
+function setFileTitle(name) {
+  fileTitle = (name || DEFAULT_TITLE).slice(0, MAX_TITLE_LENGTH);
+  fileTitleEl.title = fileTitle; // full name on hover
+  fitFileTitle();
+}
+
+// Too long for the header: cut the middle of the name, keep the extension
+// e.g. test121212...2.md
+function fitFileTitle() {
+  if (fileTitleEl.classList.contains('editing')) return;
+  const name = fileTitle;
+  fileTitleEl.textContent = name;
+  if (!name || fileTitleEl.scrollWidth <= fileTitleEl.clientWidth) return;
+
+  const dot = name.lastIndexOf('.');
+  const base = dot > 0 ? name.slice(0, dot) : name;
+  const ext = dot > 0 ? name.slice(dot) : '';
+  const tail = base.slice(-1);
+  const build = keep => base.slice(0, keep) + '...' + tail + ext;
+
+  // Binary search for the most characters of the name that still fit
+  let low = 0;
+  let high = base.length - 1;
+  let best = 0;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    fileTitleEl.textContent = build(mid);
+    if (fileTitleEl.scrollWidth <= fileTitleEl.clientWidth) {
+      best = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+  fileTitleEl.textContent = build(best);
+}
+
+// Refit when the header width changes (window resize, rotation, ...)
+new ResizeObserver(fitFileTitle).observe(fileTitleEl);
+
+// Rename: only the name is editable, the extension stays fixed
+// (double click on desktop, single tap on touch screens)
+function startTitleEdit() {
+  if (fileTitleEl.classList.contains('editing')) return;
+
+  const dot = fileTitle.lastIndexOf('.');
+  const base = dot > 0 ? fileTitle.slice(0, dot) : fileTitle;
+  const ext = dot > 0 ? fileTitle.slice(dot) : '';
+
+  const input = document.createElement('input');
+  input.className = 'title-input';
+  input.value = base;
+  input.maxLength = MAX_TITLE_LENGTH - ext.length;
+  input.spellcheck = false;
+  input.setAttribute('aria-label', 'File name');
+
+  const extEl = document.createElement('span');
+  extEl.className = 'title-ext';
+  extEl.textContent = ext;
+
+  fileTitleEl.classList.add('editing');
+  fileTitleEl.replaceChildren(input, extEl);
+  input.focus();
+  input.select();
+
+  let finished = false;
+  const finish = save => {
+    if (finished) return;
+    finished = true;
+    fileTitleEl.classList.remove('editing');
+
+    // Slashes and other characters that are not allowed in file names are dropped
+    const name = input.value.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim() || 'untitled';
+    if (save) {
+      setFileTitle(name + ext);
+      scheduleUrlUpdate();
+    } else {
+      fitFileTitle(); // back to the old name
+    }
+  };
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') finish(true);
+    else if (e.key === 'Escape') finish(false);
+  });
+  input.addEventListener('blur', () => finish(true));
+}
+
+fileTitleEl.addEventListener('dblclick', startTitleEdit);
+fileTitleEl.addEventListener('click', () => {
+  if (window.matchMedia('(hover: none)').matches) startTitleEdit(); // touch: one tap
 });
 
 // ---------- Live address bar ----------
@@ -354,13 +457,16 @@ async function decodeContent(encoded) {
   return new TextDecoder().decode(base64UrlToBytes(encoded));
 }
 
-// Read the shared content from ?content=... (or #content=...)
-function getSharedParam() {
-  const fromQuery = new URLSearchParams(window.location.search).get('content');
+// Read a shared value from ?name=... (or #name=...)
+function getUrlParam(name) {
+  const fromQuery = new URLSearchParams(window.location.search).get(name);
   if (fromQuery) return fromQuery;
-  return new URLSearchParams(window.location.hash.slice(1)).get('content');
+  return new URLSearchParams(window.location.hash.slice(1)).get(name);
 }
 
+function getSharedParam() {
+  return getUrlParam('content');
+}
 // Load shared content if present. Resolves to true when something was loaded
 async function loadSharedContent() {
   const shared = getSharedParam();
@@ -373,6 +479,11 @@ async function loadSharedContent() {
     return false;
   }
 
+  const title = getUrlParam('title') || '';
+  setFileTitle(title);
+  // Opened non-Markdown files wrap long lines (same as when opening the file)
+  markdownPreview.classList.toggle('wrap-code', !!title && !MARKDOWN_EXTENSIONS.includes(getFileExtension(title)));
+
   container.classList.add('full-width'); // preview only, like CyberChef output
   updatePreview();
   return true;
@@ -382,9 +493,10 @@ async function loadSharedContent() {
 async function buildShareUrl(text = markdownInput.value) {
   const base = window.location.origin + window.location.pathname;
   const encoded = await encodeContent(text);
-  const queryUrl = `${base}?content=${encoded}`;
+  const params = (fileTitle !== DEFAULT_TITLE ? `title=${encodeURIComponent(fileTitle)}&` : '') + `content=${encoded}`;
+  const queryUrl = `${base}?${params}`;
   return queryUrl.length > MAX_QUERY_LINK_LENGTH
-    ? `${base}#content=${encoded}`
+    ? `${base}#${params}`
     : queryUrl;
 }
 
