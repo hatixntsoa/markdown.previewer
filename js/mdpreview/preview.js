@@ -472,19 +472,21 @@ async function loadSharedContent() {
   const shared = getSharedParam();
   if (!shared) return false;
 
+  const title = getUrlParam('title') || '';
+  setFileTitle(title);
+
   try {
     markdownInput.value = await decodeContent(shared);
   } catch (error) {
     console.error('Invalid shared content:', error);
-    return false;
+    markdownInput.value = '# Could not open this link\n\nThis browser cannot unpack the compressed content. Try a newer browser.';
+    container.classList.add('full-width');
+    updatePreview();
+    return true;
   }
 
-  const title = getUrlParam('title') || '';
-  setFileTitle(title);
-  // Opened non-Markdown files wrap long lines (same as when opening the file)
   markdownPreview.classList.toggle('wrap-code', !!title && !MARKDOWN_EXTENSIONS.includes(getFileExtension(title)));
-
-  container.classList.add('full-width'); // preview only, like CyberChef output
+  container.classList.add('full-width');
   updatePreview();
   return true;
 }
