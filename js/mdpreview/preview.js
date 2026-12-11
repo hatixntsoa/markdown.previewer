@@ -157,20 +157,47 @@ fileInput.addEventListener('change', () => {
       updateToggleButtonImage();
       updateToggleButtonTooltip();
       updatePreview();
+      scheduleUrlUpdate();
     };
     reader.readAsText(file);
   }
 });
+
+// ---------- Live address bar ----------
+
+let urlUpdateTimer;
+let urlUpdateVersion = 0;
+
+// Wait until the user pauses typing, then refresh the address bar
+function scheduleUrlUpdate() {
+  clearTimeout(urlUpdateTimer);
+  urlUpdateTimer = setTimeout(updateAddressBar, 300);
+}
+
+async function updateAddressBar() {
+  const version = ++urlUpdateVersion;
+  const text = markdownInput.value;
+  const url = text.trim() ? await buildShareUrl(text) : window.location.pathname;
+  if (version !== urlUpdateVersion) return; // a newer edit took over
+
+  try {
+    history.replaceState(null, '', url); // replaceState: no history entry per keystroke
+  } catch (error) {
+    // e.g. opened from file://, where the address bar cannot be rewritten
+  }
+}
 
 // Toggle full preview mode
 toggleButton.addEventListener('click', () => {
   container.classList.toggle('full-width');
   updateToggleButtonImage();
   updateToggleButtonTooltip();
+  if (!container.classList.contains('full-width')) scheduleUrlUpdate();
 });
 
 // Update preview on markdown input change
 markdownInput.addEventListener('input', () => {
+  scheduleUrlUpdate();
   fileInput.value = '';
   checkScrollbar();
   updatePreview();
@@ -286,9 +313,9 @@ async function loadSharedContent() {
 }
 
 // Build the share URL for the current editor content
-async function buildShareUrl() {
+async function buildShareUrl(text = markdownInput.value) {
   const base = window.location.origin + window.location.pathname;
-  const encoded = await encodeContent(markdownInput.value);
+  const encoded = await encodeContent(text);
   const queryUrl = `${base}?content=${encoded}`;
   return queryUrl.length > MAX_QUERY_LINK_LENGTH
     ? `${base}#content=${encoded}`
