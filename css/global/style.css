@@ -57,7 +57,8 @@ body {
 .app-header h2 {
   flex: 1;            /* takes the space between the logo and the buttons */
   min-width: 0;       /* lets it shrink so the text can be cut */
-  margin: 0 16px;
+  max-width: 30vw;
+  margin: 0 auto 0 16px;
   font-size: 22px;
   font-weight: 700;
   color: var(--primary-color);
