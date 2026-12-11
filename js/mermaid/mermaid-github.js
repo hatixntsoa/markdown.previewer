@@ -38,6 +38,7 @@
     .viewport.dragging { cursor: grabbing; }
     .canvas { width: 100%; transform-origin: center center; }
     .canvas > svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+    .canvas svg * { filter: none !important; }
 
     .controls {
       position: absolute; right: 8px; bottom: 8px;
@@ -126,7 +127,8 @@
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict', // sanitizes diagram text, important for shared links
-      theme: themeName()
+      theme: themeName(),
+      themeVariables: { dropShadow: 'none' }
     });
   }
 
