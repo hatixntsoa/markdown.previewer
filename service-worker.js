@@ -1,4 +1,4 @@
-const CACHE_NAME = 'markdown-previewer-v0.5';
+const CACHE_NAME = 'markdown-previewer-v0.6';
 
 // Relative paths: they resolve against this file's location (the project root),
 // so they work on localhost, on a custom domain and on a GitHub Pages sub-path.
