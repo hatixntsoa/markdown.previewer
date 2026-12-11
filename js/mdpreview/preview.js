@@ -186,8 +186,8 @@ function getFileExtension(fileName) {
 
 // Wrap text in a fenced block, using a longer fence if the text itself contains ```
 function wrapInCodeBlock(text, language) {
-  const runs = text.match(/`+/g) || [];
-  const longest = runs.reduce((max, run) => Math.max(max, run.length), 0);
+  const runs = text.match(/^ {0,3}`{3,}[ \t]*$/gm) || [];
+  const longest = runs.reduce((max, run) => Math.max(max, run.trim().length), 0);
   const fence = '`'.repeat(Math.max(3, longest + 1));
   return `${fence}${language}\n${text.replace(/\n$/, '')}\n${fence}\n`;
 }
