@@ -6,6 +6,10 @@
   box-sizing: border-box;
 }
 
+:root {
+  --header-height: 72px;
+}
+
 /* Ensure body and html occupy full viewport without scroll */
 html, body {
   height: 100%;
@@ -13,47 +17,77 @@ html, body {
   background-color: var(--content-color);
 }
 
-/* Set up a flex container for the main layout */
+/* Page layout: header on top, editor/preview below */
 body {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   height: 100%;
   font-family: Arial, sans-serif;
 }
 
-/* Container to handle flex layout and overflow */
+/* Container for the editor/preview split (everything below the header) */
 .container {
   display: flex;
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  height: 100%;
   overflow: hidden;
   background-color: var(--content-color);
 }
 
-/* Floating button on the top-right corner */
-.floating-btn, .floating-btn-view {
+/* Header: title on the left, buttons on the right. It never scrolls and is
+   not part of the split view, only the area below it is. */
+.app-header {
   position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000; /* above the content, tooltips drop over it too */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--header-height);
+  padding: 0 48px 0 24px;
+  background-color: var(--header-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.app-header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--primary-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-logo {
+  height: 48px;
+  width: auto;
+  display: block;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Header buttons */
+.floating-btn, .floating-btn-view {
   user-select: none;
-  right: 20px;
   background-color: var(--btn-bg);
   color: var(--primary-color);
   border: 1px solid transparent;
   padding: 5px;
   border-radius: 8px;
   cursor: pointer;
-  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: center;
   box-shadow: 0px 0px 6px var(--inset-color);
-}
-
-.floating-btn {
-  top: 20px;
-}
-
-.floating-btn-view {
-  top: 80px;
 }
 
 .floating-btn:hover, .floating-btn-view:hover {
@@ -66,49 +100,43 @@ body {
   background-color: transparent;
 }
 
+#share-button svg {
+  width: 30px;
+  height: 30px;
+}
+
+/* Tooltips: centered under their button */
 .tooltip-container {
-  position: fixed;
-  display: inline-block;
-  top: 0;
-  right: 188px;
-  box-shadow: 0px 0px 6px var(--inset-color);
-  z-index: 1000;
+  position: relative;
 }
 
 .tooltip {
   visibility: hidden;
   width: 120px;
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
   background-color: var(--btn-bg);
   color: var(--primary-color);
   text-align: center;
   border-radius: 5px;
   padding: 5px;
-  position: absolute;
   z-index: 1000;
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.3s;
 }
 
-/* Add this block for the arrow */
 .tooltip::after {
   content: "";
   position: absolute;
-  top: 50%;
-  right: -3px;
-  transform: translateY(-50%) rotate(45deg);
+  top: -3px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
   width: 8px;
   height: 8px;
   background-color: var(--btn-bg);
-}
-
-/* Positioning for file tooltip */
-.tooltip.file {
-  top: 25px;
-}
-
-/* Positioning for view tooltip */
-.tooltip.view {
-  top: 85px;
 }
 
 .tooltip-container:hover .tooltip {
@@ -116,18 +144,11 @@ body {
   opacity: 1;
 }
 
-/* Share button (third floating button) */
-#share-button {
-  top: 140px;
-}
-
-#share-button svg {
-  width: 30px;
-  height: 30px;
-}
-
-.tooltip.share {
-  top: 145px;
+@media (max-width: 600px) {
+  .app-header { height: 60px; padding: 0 40px 0 16px; }
+  .app-header h1 { font-size: 20px; }
+  .app-logo { height: 36px; }
+  :root { --header-height: 60px; }
 }
 
 /* Toast notification (link copied) */
@@ -162,8 +183,10 @@ body {
 /* Style for textarea */
 #markdown-input {
   width: 50%;
-  height: 100%;
-  padding: 10px;
+  height: auto;
+  align-self: stretch;
+  /* padding: 10px; */
+  padding: calc(var(--header-height) + 10px) 10px 10px;
   font-size: 18px;
   outline: none;
   resize: none;
@@ -183,7 +206,8 @@ body {
 /* Style for preview area */
 .preview {
   flex: 1;
-  padding: 10px 0 10px 10px;
+  /* padding: 10px 0 10px 10px; */
+  padding: calc(var(--header-height) + 10px) 0 10px 10px;
   background-color: var(--content-color);
   overflow-y: auto;
   box-sizing: border-box;
@@ -204,7 +228,7 @@ body {
   font-size: 18px;
 }
 
-/* Mermaid diagrams */
+/* Mermaid diagrams (drawn inside a shadow root, see js/mermaid/mermaid-github.js) */
 .mermaid-diagram {
   display: block;
   margin-bottom: 16px;
@@ -252,4 +276,10 @@ body {
 .copy-btn.copied {
   border: 1px solid var(--btn-copied);
   box-shadow: 0 0 2px 2px var(--btn-copied-shadow);
+}
+
+/* Scrollbars start below the header instead of running behind it */
+#markdown-input::-webkit-scrollbar-track,
+.preview::-webkit-scrollbar-track {
+  margin-top: var(--header-height);
 }
