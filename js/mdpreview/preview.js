@@ -103,7 +103,7 @@ function createCodeBlockContainer(codeBlock) {
 function createCopyButton(codeBlock) {
   const copyButton = document.createElement('button');
   copyButton.className = 'copy-btn';
-  copyButton.innerHTML = `<img src="imgs/copy.png" alt="Copy">`;
+  copyButton.innerHTML = COPY_ICON;
 
   copyButton.addEventListener('click', () => {
     navigator.clipboard.writeText(codeBlock.innerText).then(() => {
@@ -117,16 +117,20 @@ function createCopyButton(codeBlock) {
 // Function to show copied state on button
 function showCopiedState(copyButton) {
   copyButton.classList.add('copied');
-  copyButton.innerHTML = `<img src="imgs/check.png" alt="Copied">`;
+  copyButton.innerHTML = CHECK_ICON;
 
   setTimeout(() => {
     copyButton.classList.remove('copied');
-    copyButton.innerHTML = `<img src="imgs/copy.png" alt="Copy">`;
+    copyButton.innerHTML = COPY_ICON;
   }, 1500);
 }
 
 // Function to update the toggle button image based on state
 const CODE_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`;
+
+const COPY_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+
+const CHECK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
 
 function updateToggleButtonImage() {
   toggleButton.innerHTML = container.classList.contains('full-width')
@@ -161,13 +165,45 @@ function loadReadmeOnStartup() {
     });
 }
 
+const MARKDOWN_EXTENSIONS = ['md', 'markdown', 'mdown', 'mkd'];
+
+// File extension -> highlight.js language name (anything else falls back to the extension itself)
+const LANGUAGE_ALIASES = {
+  txt: 'text', text: 'text', log: 'text',
+  yml: 'yaml', py: 'python', js: 'javascript', mjs: 'javascript', ts: 'typescript',
+  sh: 'bash', zsh: 'bash', rb: 'ruby', rs: 'rust', htm: 'html', h: 'c',
+  cs: 'csharp', kt: 'kotlin', ps1: 'powershell', tf: 'hcl'
+};
+
+function getFileExtension(fileName) {
+  const dot = fileName.lastIndexOf('.');
+  return dot > 0 ? fileName.slice(dot + 1).toLowerCase() : '';
+}
+
+// Wrap text in a fenced block, using a longer fence if the text itself contains ```
+function wrapInCodeBlock(text, language) {
+  const runs = text.match(/`+/g) || [];
+  const longest = runs.reduce((max, run) => Math.max(max, run.length), 0);
+  const fence = '`'.repeat(Math.max(3, longest + 1));
+  return `${fence}${language}\n${text.replace(/\n$/, '')}\n${fence}\n`;
+}
+
+// Markdown files stay as they are, every other file becomes a code block
+function prepareFileContent(fileName, text) {
+  const ext = getFileExtension(fileName);
+  if (MARKDOWN_EXTENSIONS.includes(ext)) return text;
+  return wrapInCodeBlock(text, LANGUAGE_ALIASES[ext] || ext || 'text');
+}
+
 // Handle file input change event
 fileInput.addEventListener('change', () => {
   const file = fileInput.files[0];
   if (file) {
     const reader = new FileReader();
     reader.onload = e => {
-      markdownInput.value = e.target.result;
+      markdownInput.value = prepareFileContent(file.name, e.target.result);
+      const isMarkdown = MARKDOWN_EXTENSIONS.includes(getFileExtension(file.name));
+      markdownPreview.classList.toggle('wrap-code', !isMarkdown);
       container.classList.add('full-width');
       updateToggleButtonImage();
       updateToggleButtonTooltip();
@@ -358,7 +394,7 @@ function flashShareTooltip(message) {
   clearTimeout(shareTooltipTimer);
   shareTooltipTimer = setTimeout(() => {
     shareTooltip.classList.remove('show');
-    setTimeout(() => { shareTooltip.textContent = 'Share Link'; }, 300);
+    setTimeout(() => { shareTooltip.textContent = 'Share'; }, 300);
   }, 1500);
 }
 

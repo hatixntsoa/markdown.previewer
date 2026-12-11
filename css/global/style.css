@@ -113,7 +113,8 @@ body {
 
 .tooltip {
   visibility: hidden;
-  width: 120px;
+  width: max-content;
+  white-space: nowrap;
   position: absolute;
   top: calc(100% + 10px);
   left: 50%;
@@ -138,6 +139,18 @@ body {
   width: 8px;
   height: 8px;
   background-color: var(--btn-bg);
+}
+
+.tooltip.share {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.tooltip.share::after {
+  left: auto;
+  right: 17px;
+  transform: rotate(45deg);
 }
 
 @media (hover: hover) {
@@ -245,6 +258,12 @@ body {
   z-index: 1;
 }
 
+/* Opened non-Markdown files: wrap long lines instead of scrolling sideways */
+.markdown-body.wrap-code pre > code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .copy-btn {
   position: absolute;
   top: 5px;
@@ -280,6 +299,19 @@ body {
 .copy-btn.copied {
   border: 1px solid var(--btn-copied);
   box-shadow: 0 0 2px 2px var(--btn-copied-shadow);
+}
+
+.copy-btn {
+  color: var(--primary-color);
+}
+
+.copy-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.copy-btn.copied svg {
+  color: var(--checkmark);
 }
 
 /* Scrollbars start below the header instead of running behind it */
