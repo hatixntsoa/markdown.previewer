@@ -192,14 +192,15 @@ toggleButton.addEventListener('click', () => {
   container.classList.toggle('full-width');
   updateToggleButtonImage();
   updateToggleButtonTooltip();
-  if (!container.classList.contains('full-width')) scheduleUrlUpdate();
+  toggleButton.blur();
+  if (container.classList.contains('full-width')) updatePreview();
+  else scheduleUrlUpdate();
 });
 
 // Update preview on markdown input change
 markdownInput.addEventListener('input', () => {
   scheduleUrlUpdate();
   fileInput.value = '';
-  checkScrollbar();
   updatePreview();
 });
 
@@ -328,9 +329,11 @@ let shareTooltipTimer;
 
 function flashShareTooltip(message) {
   shareTooltip.textContent = message;
+  shareTooltip.classList.add('show');
   clearTimeout(shareTooltipTimer);
   shareTooltipTimer = setTimeout(() => {
-    shareTooltip.textContent = 'Share Link';
+    shareTooltip.classList.remove('show');
+    setTimeout(() => { shareTooltip.textContent = 'Share Link'; }, 300);
   }, 1500);
 }
 

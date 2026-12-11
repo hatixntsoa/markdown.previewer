@@ -47,7 +47,7 @@ body {
   align-items: center;
   justify-content: space-between;
   height: var(--header-height);
-  padding: 0 48px 0 24px;
+  padding: 0 24px;
   background-color: var(--header-bg);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -139,13 +139,21 @@ body {
   background-color: var(--btn-bg);
 }
 
-.tooltip-container:hover .tooltip {
+@media (hover: hover) {
+  .tooltip-container:hover .tooltip {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
+/* Used by JS for the "Link copied!" feedback (works on touch too) */
+.tooltip.show {
   visibility: visible;
   opacity: 1;
 }
 
 @media (max-width: 600px) {
-  .app-header { height: 60px; padding: 0 40px 0 16px; }
+  .app-header { height: 60px; padding: 0 16px; }
   .app-header h1 { font-size: 20px; }
   .app-logo { height: 36px; }
   :root { --header-height: 60px; }
@@ -182,10 +190,8 @@ body {
 
 /* Style for textarea */
 #markdown-input {
-  width: 50%;
-  height: auto;
+  width: 100%;
   align-self: stretch;
-  /* padding: 10px; */
   padding: calc(var(--header-height) + 10px) 10px 10px;
   font-size: 18px;
   outline: none;
@@ -194,29 +200,26 @@ body {
   font-family: Arial, sans-serif;
   background-color: var(--content-color);
   color: var(--primary-color);
-  transition: width 0.5s ease;
 }
 
-.full-width #markdown-input {
-  padding: 0;
-  width: 0;
-  visibility: hidden;
-}
-
-/* Style for preview area */
+/* Style for preview area (hidden while editing) */
 .preview {
+  display: none;
   flex: 1;
-  /* padding: 10px 0 10px 10px; */
   padding: calc(var(--header-height) + 10px) 0 10px 10px;
   background-color: var(--content-color);
   overflow-y: auto;
   box-sizing: border-box;
   color: var(--primary-color);
-  transition: width 0.5s ease;
 }
 
-/* Adjust the full-width behavior */
+/* Preview mode: only the preview is shown */
+.full-width #markdown-input {
+  display: none;
+}
+
 .full-width .preview {
+  display: block;
   width: 100%;
 }
 
