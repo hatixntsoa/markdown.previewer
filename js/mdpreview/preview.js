@@ -142,13 +142,13 @@ const CHECK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 
 function updateToggleButtonImage() {
   toggleButton.innerHTML = container.classList.contains('full-width')
-    ? `<img src="imgs/show.png" alt="Show">`
-    : CODE_ICON;
+    ? CODE_ICON
+    : `<img src="imgs/show.png" alt="Show">`;
 }
 
 // Update tooltip for the toggle button
 function updateToggleButtonTooltip() {
-  toggleTooltip.textContent = container.classList.contains('full-width') ? 'Show Source' : 'Hide Source';
+  toggleTooltip.textContent = container.classList.contains('full-width') ? 'Source' : 'Preview';
 }
 
 // Open file input dialog when the "+" button is clicked
