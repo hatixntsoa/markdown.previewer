@@ -161,6 +161,7 @@ openFileWindowBtn.addEventListener('click', () => {
 
 // Load README.md on startup
 function loadReadmeOnStartup() {
+  setFileTitle("readme.md");
   fetch('https://raw.githubusercontent.com/hatixntsoa/markdown.previewer/master/README.md')
     .then(response => response.ok ? response.text() : Promise.reject())
     .then(data => {
